@@ -1,0 +1,1056 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CyberShield — Security Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+  --ng:#00ff88;
+  --nb:#00cfff;
+  --nr:#ff2d55;
+  --ny:#ffd60a;
+  --np:#bf5af2;
+  --bg:#050a0e;
+  --bgp:#0a1520;
+  --bgc:#0d1f2d;
+  --bd:#1a3a4a;
+  --bdg:#00ff8840;
+  --tp:#d8f4ff;
+  --td:#4a7a8a;
+  --fm:'Share Tech Mono',monospace;
+  --fd:'Orbitron',monospace;
+  --fb:'Rajdhani',sans-serif;
+}
+
+html,body{width:100%;min-height:100vh;background:var(--bg);color:var(--tp);font-family:var(--fb);font-size:16px;overflow-x:hidden}
+
+/* Grid bg */
+body::before{content:'';position:fixed;inset:0;
+  background:linear-gradient(rgba(0,255,136,.025) 1px,transparent 1px),
+             linear-gradient(90deg,rgba(0,255,136,.025) 1px,transparent 1px);
+  background-size:44px 44px;animation:gs 18s linear infinite;pointer-events:none;z-index:0}
+@keyframes gs{0%{background-position:0 0}100%{background-position:44px 44px}}
+
+/* Scanlines */
+body::after{content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.1) 3px,rgba(0,0,0,.1) 4px);
+  pointer-events:none;z-index:1}
+
+/* ── SCREENS ── */
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:20px;z-index:10;transition:opacity .45s ease,transform .45s ease;overflow-y:auto}
+.screen.hidden{opacity:0;pointer-events:none;transform:scale(.97)}
+
+/* ── CARD ── */
+.card{background:var(--bgc);border:1px solid var(--bd);border-radius:14px;padding:36px 40px;
+  width:100%;max-width:560px;
+  box-shadow:0 0 0 1px var(--bdg),0 0 50px rgba(0,255,136,.07),inset 0 1px 0 rgba(255,255,255,.04);
+  position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--ng),transparent)}
+
+/* ── LOGO ── */
+.logo{font-family:var(--fd);font-size:clamp(1.9rem,5vw,3rem);font-weight:900;letter-spacing:5px;
+  text-transform:uppercase;text-align:center;
+  background:linear-gradient(135deg,var(--ng),var(--nb));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 14px rgba(0,255,136,.5))}
+.logo-sub{text-align:center;color:var(--td);font-size:.72rem;letter-spacing:3px;
+  text-transform:uppercase;margin-top:6px;font-family:var(--fm)}
+
+/* ── SECTION TITLE ── */
+.stitle{font-family:var(--fd);font-size:.75rem;letter-spacing:2.5px;text-transform:uppercase;
+  color:var(--nb);margin-bottom:6px}
+
+/* ── DIVIDER ── */
+.div{height:1px;background:linear-gradient(90deg,transparent,var(--bd),transparent);margin:20px 0}
+
+/* ── BUTTONS ── */
+.btn{display:flex;align-items:center;gap:12px;width:100%;padding:15px 22px;background:transparent;
+  border:1px solid var(--bd);border-radius:9px;color:var(--tp);font-family:var(--fb);
+  font-size:1rem;font-weight:600;letter-spacing:.5px;cursor:pointer;transition:all .25s ease;
+  position:relative;overflow:hidden;text-align:left}
+.btn::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,255,136,.08),transparent);
+  opacity:0;transition:opacity .25s}
+.btn:hover{border-color:var(--ng);box-shadow:0 0 20px rgba(0,255,136,.2),inset 0 0 20px rgba(0,255,136,.04);
+  transform:translateY(-1px)}
+.btn:hover::after{opacity:1}
+.btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(135deg,rgba(0,255,136,.15),rgba(0,207,255,.08));border-color:var(--ng)}
+.btn.danger{border-color:var(--nr);color:var(--nr)}
+.btn.danger:hover{box-shadow:0 0 18px rgba(255,45,85,.25)}
+.btn-icon{font-size:1.3rem;min-width:28px}
+.btn-lbl{flex:1}
+.btn-sub{font-size:.65rem;color:var(--td);margin-top:2px;letter-spacing:.5px;font-family:var(--fm)}
+.btn-arr{color:var(--td);font-size:.8rem;transition:transform .25s}
+.btn:hover .btn-arr{transform:translateX(4px)}
+.btn-sm{padding:9px 18px;width:auto;font-size:.85rem;border-radius:7px}
+
+/* ── INPUTS ── */
+.inp-grp{position:relative;margin-bottom:14px}
+.inp-lbl{display:block;font-size:.72rem;letter-spacing:2px;text-transform:uppercase;
+  color:var(--td);margin-bottom:7px;font-family:var(--fm)}
+.inp{width:100%;padding:13px 16px;background:rgba(0,0,0,.45);border:1px solid var(--bd);
+  border-radius:7px;color:var(--tp);font-family:var(--fm);font-size:.95rem;letter-spacing:1px;
+  transition:border-color .25s,box-shadow .25s;outline:none}
+.inp:focus{border-color:var(--ng);box-shadow:0 0 14px rgba(0,255,136,.18)}
+.inp:disabled{opacity:.35;cursor:not-allowed}
+
+/* ── TOGGLE SWITCH ── */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;
+  padding:14px 16px;background:rgba(0,0,0,.3);border:1px solid var(--bd);border-radius:9px;
+  cursor:pointer;transition:border-color .25s;user-select:none}
+.toggle-row:hover{border-color:var(--ng)}
+.toggle-row.active{border-color:rgba(0,255,136,.5);background:rgba(0,255,136,.05)}
+.toggle-info{flex:1}
+.toggle-title{font-size:.95rem;font-weight:700;color:var(--tp);letter-spacing:.5px}
+.toggle-desc{font-size:.68rem;color:var(--td);margin-top:3px;font-family:var(--fm);letter-spacing:.5px}
+.switch{position:relative;width:46px;height:24px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;background:rgba(255,45,85,.3);border:1px solid rgba(255,45,85,.5);
+  border-radius:12px;transition:.3s;cursor:pointer}
+.slider::before{content:'';position:absolute;height:18px;width:18px;left:2px;bottom:2px;
+  background:#fff;border-radius:50%;transition:.3s;box-shadow:0 0 6px rgba(0,0,0,.5)}
+input:checked+.slider{background:rgba(0,255,136,.25);border-color:rgba(0,255,136,.7);
+  box-shadow:0 0 12px rgba(0,255,136,.3)}
+input:checked+.slider::before{transform:translateX(22px);background:var(--ng)}
+
+/* ── STATUS BADGE ── */
+.badge{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:20px;
+  font-size:.68rem;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;font-family:var(--fm)}
+.badge.locked{background:rgba(255,45,85,.12);border:1px solid rgba(255,45,85,.4);color:var(--nr)}
+.badge.ok{background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.4);color:var(--ng)}
+.badge.warn{background:rgba(255,214,10,.1);border:1px solid rgba(255,214,10,.4);color:var(--ny)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ── STRENGTH METER ── */
+.s-bars{display:flex;gap:5px;margin-bottom:7px}
+.s-bar{flex:1;height:4px;border-radius:2px;background:var(--bd);transition:background .4s,box-shadow .4s}
+.s-bar.weak{background:var(--nr);box-shadow:0 0 8px var(--nr)}
+.s-bar.med{background:var(--ny);box-shadow:0 0 8px var(--ny)}
+.s-bar.str{background:var(--ng);box-shadow:0 0 8px var(--ng)}
+.s-lbl{font-size:.7rem;letter-spacing:1.5px;text-transform:uppercase;font-family:var(--fm)}
+
+/* ── CHECKLIST ── */
+.chk-box{background:rgba(0,0,0,.3);border:1px solid var(--bd);border-radius:8px;padding:12px 14px;margin-top:12px}
+.chk-ttl{font-size:.68rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--td);
+  margin-bottom:8px;font-family:var(--fm)}
+.chk-item{font-size:.8rem;color:var(--td);margin-bottom:5px;font-family:var(--fm);
+  transition:color .3s;display:flex;align-items:center;gap:7px}
+.chk-item.pass{color:var(--ng)}
+
+/* ── BRUTE FORCE ── */
+#screen-brute{background:rgba(5,10,14,.95)}
+.brute-card{max-width:600px;border-color:var(--nr);
+  box-shadow:0 0 0 1px rgba(255,45,85,.3),0 0 70px rgba(255,45,85,.14)}
+.brute-card::before{background:linear-gradient(90deg,transparent,var(--nr),transparent)}
+.alert-hdr{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.alert-icon{font-size:2rem;animation:ap 1s ease infinite}
+@keyframes ap{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+.alert-ttl{font-family:var(--fd);font-size:.95rem;color:var(--nr);letter-spacing:2px;text-transform:uppercase}
+.alert-sub{font-size:.65rem;color:rgba(255,45,85,.6);letter-spacing:1px;font-family:var(--fm)}
+.brute-disp{background:rgba(0,0,0,.6);border:1px solid rgba(255,45,85,.3);border-radius:8px;
+  padding:16px 20px;margin-bottom:16px}
+.brute-disp-lbl{font-size:.62rem;color:rgba(255,45,85,.5);letter-spacing:2px;text-transform:uppercase;
+  margin-bottom:8px;font-family:var(--fm)}
+.brute-att{font-family:var(--fd);font-size:1.5rem;font-weight:700;color:var(--nr);letter-spacing:4px;min-height:2rem}
+.brute-att.glitch{animation:gt .15s steps(2) infinite}
+@keyframes gt{
+  0%{text-shadow:-2px 0 #00ff88,2px 0 #00cfff;transform:skewX(-2deg)}
+  25%{text-shadow:2px 0 var(--nr),-2px 0 #00cfff;transform:skewX(2deg)}
+  50%{text-shadow:-2px 0 #00cfff,2px 0 #00ff88;transform:skewX(0)}
+  75%{text-shadow:2px 0 #00ff88,-2px 0 var(--nr);transform:skewX(-1deg)}
+  100%{text-shadow:-2px 0 var(--nr),2px 0 #00cfff;transform:skewX(0)}
+}
+.prog-wrap{margin-bottom:14px}
+.prog-hdr{display:flex;justify-content:space-between;font-size:.68rem;color:var(--td);
+  letter-spacing:1px;margin-bottom:7px;font-family:var(--fm)}
+.prog-track{height:6px;background:rgba(255,45,85,.1);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;width:0%;background:linear-gradient(90deg,#ff2d55,#ff6b00);border-radius:3px;
+  box-shadow:0 0 10px rgba(255,45,85,.5);transition:width .1s linear}
+.brute-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.bs{background:rgba(0,0,0,.4);border:1px solid rgba(255,45,85,.15);border-radius:6px;padding:10px;text-align:center}
+.bs-val{font-family:var(--fd);font-size:.95rem;color:var(--nr);font-weight:700}
+.bs-lbl{font-size:.58rem;color:var(--td);letter-spacing:1px;text-transform:uppercase;margin-top:3px;font-family:var(--fm)}
+.brute-log{background:rgba(0,0,0,.5);border:1px solid rgba(255,45,85,.15);border-radius:8px;
+  padding:10px 14px;height:90px;overflow:hidden;font-size:.65rem;line-height:1.7;
+  color:rgba(255,45,85,.6);font-family:var(--fm)}
+.cracked-banner{text-align:center;padding:14px;background:rgba(255,45,85,.08);
+  border:1px solid rgba(255,45,85,.3);border-radius:8px;margin-top:14px}
+.cracked-big{font-family:var(--fd);font-size:1rem;color:var(--nr);font-weight:700;letter-spacing:2px}
+.cracked-sub{font-size:.68rem;color:rgba(255,45,85,.6);letter-spacing:1px;margin-top:5px;font-family:var(--fm)}
+
+/* ── 2FA SETUP ── */
+.setup-panel{background:rgba(0,207,255,.04);border:1px solid rgba(0,207,255,.15);
+  border-radius:9px;padding:16px;margin-top:12px}
+.setup-ttl{font-size:.68rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--nb);
+  margin-bottom:10px;font-family:var(--fm)}
+.code-preview{display:flex;gap:6px;justify-content:center;margin:12px 0}
+.cp-digit{width:40px;height:50px;background:rgba(0,0,0,.5);border:1px solid var(--bd);border-radius:7px;
+  display:flex;align-items:center;justify-content:center;font-family:var(--fd);font-size:1.3rem;
+  font-weight:700;color:var(--nb);transition:all .2s}
+.cp-digit.set{border-color:var(--nb);box-shadow:0 0 10px rgba(0,207,255,.3);background:rgba(0,207,255,.07)}
+
+/* ── 2FA ENTRY ── */
+.tfa-icon{font-size:2.8rem;text-align:center;margin-bottom:14px;animation:sp 2s ease-in-out infinite}
+@keyframes sp{0%,100%{filter:drop-shadow(0 0 8px rgba(0,207,255,.4));transform:scale(1)}
+  50%{filter:drop-shadow(0 0 22px rgba(0,207,255,.8));transform:scale(1.06)}}
+.tfa-digits{display:flex;gap:8px;justify-content:center;margin:18px 0}
+.td{width:46px;height:58px;background:rgba(0,0,0,.5);border:1px solid var(--bd);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;font-family:var(--fd);font-size:1.5rem;
+  font-weight:700;color:var(--nb);transition:all .2s}
+.td.filled{border-color:var(--nb);box-shadow:0 0 12px rgba(0,207,255,.3);background:rgba(0,207,255,.07)}
+.tfa-inp{text-align:center;font-size:1.4rem;letter-spacing:8px}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}
+  60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.shake{animation:shake .5s ease}
+
+/* ── CHAT ── */
+#screen-chat{justify-content:center}
+.chat-wrap{width:100%;max-width:680px;background:var(--bgc);border:1px solid var(--bd);
+  border-radius:14px;overflow:hidden;
+  box-shadow:0 0 0 1px var(--bdg),0 0 50px rgba(0,255,136,.07)}
+.chat-hdr{display:flex;align-items:center;gap:14px;padding:15px 20px;
+  background:rgba(0,0,0,.45);border-bottom:1px solid var(--bd)}
+.chat-av{width:40px;height:40px;border-radius:50%;
+  background:linear-gradient(135deg,var(--ng),var(--nb));display:flex;align-items:center;
+  justify-content:center;font-size:1.1rem;box-shadow:0 0 14px rgba(0,255,136,.35);flex-shrink:0}
+.chat-hdr-info{flex:1}
+.chat-name{font-family:var(--fd);font-size:.85rem;color:var(--ng);letter-spacing:1px}
+.chat-status{font-size:.62rem;color:var(--td);letter-spacing:.5px;margin-top:2px;font-family:var(--fm)}
+.enc-badge{display:flex;align-items:center;gap:5px;font-size:.6rem;color:var(--ng);
+  background:rgba(0,255,136,.08);border:1px solid rgba(0,255,136,.2);
+  padding:4px 9px;border-radius:12px;letter-spacing:1px;font-family:var(--fm)}
+.chat-msgs{height:360px;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:13px;
+  scrollbar-width:thin;scrollbar-color:var(--bd) transparent}
+.chat-msgs::-webkit-scrollbar{width:4px}
+.chat-msgs::-webkit-scrollbar-thumb{background:var(--bd);border-radius:2px}
+.msg{display:flex;gap:10px;animation:ma .3s ease}
+@keyframes ma{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.msg.out{flex-direction:row-reverse}
+.msg-av{width:32px;height:32px;border-radius:50%;background:var(--bgp);border:1px solid var(--bd);
+  display:flex;align-items:center;justify-content:center;font-size:.8rem;flex-shrink:0;align-self:flex-end}
+.bbl{max-width:68%;padding:10px 14px;border-radius:14px;font-size:.88rem;line-height:1.55;font-family:var(--fb);font-weight:500}
+.msg.in .bbl{background:rgba(0,207,255,.08);border:1px solid rgba(0,207,255,.2);border-bottom-left-radius:4px}
+.msg.out .bbl{background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.25);border-bottom-right-radius:4px}
+.msg-meta{font-size:.58rem;color:var(--td);margin-top:4px;display:flex;align-items:center;gap:5px;font-family:var(--fm)}
+.msg.out .msg-meta{justify-content:flex-end}
+.msg-enc{color:var(--ng)}
+.sys-msg{text-align:center;font-size:.65rem;color:var(--td);letter-spacing:1px;padding:6px 14px;
+  background:rgba(0,0,0,.3);border-radius:20px;border:1px solid var(--bd);align-self:center;font-family:var(--fm)}
+.chat-inp-area{padding:13px 16px;border-top:1px solid var(--bd);background:rgba(0,0,0,.3);
+  display:flex;gap:10px;align-items:center}
+.chat-inp{flex:1;padding:11px 16px;background:rgba(0,0,0,.4);border:1px solid var(--bd);
+  border-radius:22px;color:var(--tp);font-family:var(--fb);font-size:.9rem;outline:none;transition:border-color .25s}
+.chat-inp:focus{border-color:var(--ng)}
+.chat-send{width:42px;height:42px;border-radius:50%;
+  background:linear-gradient(135deg,var(--ng),var(--nb));border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:1rem;
+  transition:transform .2s,box-shadow .2s;box-shadow:0 0 14px rgba(0,255,136,.3)}
+.chat-send:hover{transform:scale(1.1);box-shadow:0 0 24px rgba(0,255,136,.5)}
+
+/* No 2FA chat (exposed/insecure styling) */
+.chat-wrap.insecure{border-color:rgba(255,214,10,.4);
+  box-shadow:0 0 0 1px rgba(255,214,10,.2),0 0 50px rgba(255,214,10,.06)}
+.chat-wrap.insecure .chat-hdr{background:rgba(255,214,10,.04)}
+.chat-wrap.insecure .chat-name{color:var(--ny)}
+.chat-wrap.insecure .enc-badge{color:var(--ny);background:rgba(255,214,10,.08);border-color:rgba(255,214,10,.2)}
+.chat-wrap.insecure .chat-send{background:linear-gradient(135deg,var(--ny),#ff8800)}
+.chat-wrap.insecure .chat-inp:focus{border-color:var(--ny)}
+.chat-wrap.insecure .msg.in .bbl{background:rgba(255,214,10,.06);border-color:rgba(255,214,10,.2)}
+
+/* ── TIP BOX ── */
+.tip{background:rgba(0,207,255,.05);border:1px solid rgba(0,207,255,.15);border-radius:7px;
+  padding:10px 14px;font-size:.75rem;color:rgba(0,207,255,.7);letter-spacing:.3px;line-height:1.6;font-family:var(--fm)}
+.tip strong{color:var(--nb)}
+
+/* ── ABOUT ── */
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+.about-item{background:rgba(0,0,0,.3);border:1px solid var(--bd);border-radius:8px;padding:14px;transition:border-color .25s}
+.about-item:hover{border-color:var(--ng)}
+.about-icon{font-size:1.5rem;margin-bottom:7px}
+.about-ttl{font-size:.75rem;color:var(--ng);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;font-family:var(--fd)}
+.about-desc{font-size:.75rem;color:var(--td);line-height:1.5}
+
+/* ── TOAST ── */
+#toast{position:fixed;top:22px;right:22px;z-index:9999;display:flex;flex-direction:column;gap:9px}
+.toast{padding:11px 16px;border-radius:8px;font-size:.78rem;letter-spacing:.5px;
+  animation:ti .3s ease;max-width:280px;border:1px solid transparent;font-family:var(--fm)}
+.toast.ok{background:rgba(0,255,136,.12);border-color:rgba(0,255,136,.4);color:var(--ng)}
+.toast.err{background:rgba(255,45,85,.12);border-color:rgba(255,45,85,.4);color:var(--nr)}
+.toast.info{background:rgba(0,207,255,.1);border-color:rgba(0,207,255,.35);color:var(--nb)}
+@keyframes ti{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+/* ── HELPERS ── */
+.row{display:flex;align-items:center;gap:12px}
+.row.apart{justify-content:space-between}
+.mt6{margin-top:6px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mt20{margin-top:20px}
+.mb6{margin-bottom:6px}.mb14{margin-bottom:14px}
+.dim{color:var(--td);font-size:.76rem;font-family:var(--fm)}
+.green{color:var(--ng)}.red{color:var(--nr)}.blue{color:var(--nb)}.yellow{color:var(--ny)}
+.anim-up{animation:au .5s ease both}
+@keyframes au{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+
+@media(max-width:520px){
+  .card{padding:22px 16px}
+  .about-grid{grid-template-columns:1fr}
+  .tfa-digits{gap:5px}
+  .td{width:40px;height:52px;font-size:1.3rem}
+}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+
+<!-- ═══════════════════════════════
+     SCREEN 1 — MAIN MENU
+═══════════════════════════════ -->
+<div id="screen-menu" class="screen">
+  <div class="card anim-up">
+    <div class="mb14">
+      <div class="logo">CyberShield</div>
+      <div class="logo-sub">Interactive Security Simulator v3.0</div>
+    </div>
+    <div class="div"></div>
+    <div class="row apart mb14">
+      <span class="dim">SYSTEM STATUS</span>
+      <span class="badge ok"><span class="dot"></span>ONLINE SECURE</span>
+    </div>
+    <div class="dim mb6">SELECT MODULE</div>
+
+    <button class="btn primary mt6" onclick="goPassword()">
+      <span class="btn-icon">🔐</span>
+      <span class="btn-lbl">
+        Password + 2FA Security Lab
+        <div class="btn-sub">Analyzer · Brute Force Sim · Optional 2FA · Secure Chat</div>
+      </span>
+      <span class="btn-arr">▶</span>
+    </button>
+
+    <button class="btn mt6" onclick="showScreen('about')">
+      <span class="btn-icon">ℹ️</span>
+      <span class="btn-lbl">
+        About CyberShield
+        <div class="btn-sub">Info · Educational Purpose</div>
+      </span>
+      <span class="btn-arr">▶</span>
+    </button>
+
+    <div class="div"></div>
+    <div class="tip">⚡ <strong>Educational tool only.</strong> All simulations are frontend-only. No real attacks are performed.</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     SCREEN 2 — PASSWORD + 2FA SETUP
+═══════════════════════════════ -->
+<div id="screen-password" class="screen hidden">
+  <div class="card anim-up">
+    <div class="row apart mb6">
+      <div>
+        <div class="stitle">🔒 Secure Access Portal</div>
+        <div class="dim">Authenticate to enter SecureNet</div>
+      </div>
+      <span class="badge locked" id="pw-badge"><span class="dot"></span>LOCKED</span>
+    </div>
+    <div class="div"></div>
+
+    <!-- Locked preview -->
+    <div style="background:rgba(0,0,0,.4);border:1px solid var(--bd);border-radius:8px;padding:14px;margin-bottom:16px;position:relative;overflow:hidden">
+      <div style="position:absolute;inset:0;background:rgba(5,10,14,.75);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;z-index:2;backdrop-filter:blur(2px)">
+        <div style="font-size:1.8rem">🔒</div>
+        <div class="dim" style="letter-spacing:2px">AUTHENTICATE TO ACCESS</div>
+      </div>
+      <div style="height:5px;background:var(--bd);border-radius:3px;margin-bottom:8px;opacity:.4;width:70%"></div>
+      <div style="height:5px;background:var(--bd);border-radius:3px;margin-bottom:8px;opacity:.25;width:50%"></div>
+      <div style="height:5px;background:var(--bd);border-radius:3px;margin-bottom:8px;opacity:.3;width:80%"></div>
+      <div style="height:5px;background:var(--bd);border-radius:3px;opacity:.2;width:45%"></div>
+    </div>
+
+    <!-- Password input -->
+    <div class="inp-grp">
+      <label class="inp-lbl" for="pwInp">🔑 Enter Access Password</label>
+      <input type="password" id="pwInp" class="inp" placeholder="Enter your password…"
+        autocomplete="off" oninput="analyzePassword(this.value)" onkeydown="if(event.key==='Enter')submitPw()">
+    </div>
+
+    <!-- Strength meter -->
+    <div class="s-bars">
+      <div class="s-bar" id="sb1"></div><div class="s-bar" id="sb2"></div>
+      <div class="s-bar" id="sb3"></div><div class="s-bar" id="sb4"></div>
+      <div class="s-bar" id="sb5"></div>
+    </div>
+    <div class="row apart">
+      <span class="s-lbl dim" id="s-lbl">Awaiting input…</span>
+      <span id="s-icon" style="font-size:.9rem"></span>
+    </div>
+
+    <!-- Checklist -->
+    <div class="chk-box" id="chklist" style="display:none">
+      <div class="chk-ttl">PASSWORD ANALYSIS</div>
+      <div class="chk-item" id="chk-len">○ Minimum length (8+)</div>
+      <div class="chk-item" id="chk-up">○ Uppercase letter</div>
+      <div class="chk-item" id="chk-num">○ Number included</div>
+      <div class="chk-item" id="chk-sym">○ Special character</div>
+    </div>
+
+    <div class="div"></div>
+
+    <!-- 2FA TOGGLE -->
+    <div class="toggle-row" id="tfaToggleRow" onclick="toggleTfa()">
+      <div class="toggle-info">
+        <div class="toggle-title">🛡️ Enable Two-Factor Authentication</div>
+        <div class="toggle-desc">Adds a 6-digit code layer — even cracked passwords need it</div>
+      </div>
+      <label class="switch" onclick="event.stopPropagation()">
+        <input type="checkbox" id="tfaSwitch" onchange="toggleTfa()">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <!-- 2FA setup panel (shown when toggle is ON) -->
+    <div class="setup-panel" id="setupPanel" style="display:none">
+      <div class="setup-ttl">🔧 Create Your 6-Digit 2FA Code</div>
+      <div class="code-preview" id="codePreview">
+        <div class="cp-digit" id="cp0">_</div><div class="cp-digit" id="cp1">_</div>
+        <div class="cp-digit" id="cp2">_</div><div class="cp-digit" id="cp3">_</div>
+        <div class="cp-digit" id="cp4">_</div><div class="cp-digit" id="cp5">_</div>
+      </div>
+      <div class="inp-grp" style="margin-bottom:0">
+        <label class="inp-lbl">Set your secret 2FA code (6 digits)</label>
+        <input type="text" id="setupCode" class="inp" placeholder="e.g. 482917"
+          maxlength="6" inputmode="numeric" autocomplete="off"
+          oninput="updateSetupPreview(this.value)">
+      </div>
+      <div style="font-size:.68rem;color:var(--td);margin-top:8px;font-family:var(--fm)">
+        ⚠ Remember this code — you'll need it to log in
+      </div>
+    </div>
+
+    <div class="div"></div>
+
+    <div class="row" style="gap:10px">
+      <button class="btn btn-sm danger" onclick="goHome()">◀ Back</button>
+      <button class="btn btn-sm primary" style="flex:1" onclick="submitPw()">🔓 Authenticate</button>
+    </div>
+
+    <div class="tip mt16">
+      💡 Try <code class="red">123456</code> for brute-force sim, or <code class="green">Cyber$h13ld!</code> for strong password demo.
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     SCREEN 3 — BRUTE FORCE
+═══════════════════════════════ -->
+<div id="screen-brute" class="screen hidden">
+  <div class="card brute-card anim-up">
+    <div class="alert-hdr">
+      <div class="alert-icon">⚠️</div>
+      <div>
+        <div class="alert-ttl">Security Alert — Attack Detected</div>
+        <div class="alert-sub">BRUTE FORCE SIMULATION IN PROGRESS</div>
+      </div>
+      <span class="badge locked" style="margin-left:auto"><span class="dot"></span>CRITICAL</span>
+    </div>
+
+    <div class="brute-disp">
+      <div class="brute-disp-lbl">Current Attempt</div>
+      <div class="brute-att glitch" id="bruteAtt">Loading…</div>
+    </div>
+
+    <div class="prog-wrap">
+      <div class="prog-hdr"><span>Cracking Progress</span><span id="brutePct">0%</span></div>
+      <div class="prog-track"><div class="prog-fill" id="bruteFill"></div></div>
+    </div>
+
+    <div class="brute-stats">
+      <div class="bs"><div class="bs-val" id="statAtt">0</div><div class="bs-lbl">Attempts</div></div>
+      <div class="bs"><div class="bs-val" id="statSpd">0/s</div><div class="bs-lbl">Speed</div></div>
+      <div class="bs"><div class="bs-val" id="statTime">0s</div><div class="bs-lbl">Time</div></div>
+    </div>
+
+    <div class="brute-log" id="bruteLog">[SYS] Initializing brute force module…<br></div>
+
+    <div id="brute-result" class="cracked-banner" style="display:none">
+      <div class="cracked-big">❌ Password Cracked (Simulation)</div>
+      <div class="cracked-sub" id="bruteResultSub">Weak password defeated · 2FA is your next line of defense</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     SCREEN 4 — 2FA ENTRY
+═══════════════════════════════ -->
+<div id="screen-2fa" class="screen hidden">
+  <div class="card anim-up">
+    <div class="tfa-icon">🛡️</div>
+    <div style="text-align:center;margin-bottom:18px">
+      <div class="stitle" style="color:var(--nb);text-align:center;font-size:.9rem">Two-Factor Authentication</div>
+      <div class="dim mt6" style="text-align:center">Step 2 of 2 — Enter your secret 2FA code</div>
+    </div>
+
+    <div id="tfa-ctx" style="text-align:center;padding:10px 14px;border-radius:8px;margin-bottom:16px;font-size:.75rem;letter-spacing:1px;font-family:var(--fm)"></div>
+
+    <div class="inp-grp">
+      <label class="inp-lbl" style="text-align:center;display:block">Enter Your 6-Digit Code</label>
+      <div class="tfa-digits" id="tfaDigits">
+        <div class="td" id="td0">_</div><div class="td" id="td1">_</div>
+        <div class="td" id="td2">_</div><div class="td" id="td3">_</div>
+        <div class="td" id="td4">_</div><div class="td" id="td5">_</div>
+      </div>
+      <input type="text" id="tfaInp" class="inp tfa-inp" placeholder="_ _ _ _ _ _"
+        maxlength="6" inputmode="numeric" autocomplete="off"
+        oninput="updateTfaDigits(this.value)" onkeydown="if(event.key==='Enter')submitTfa()">
+    </div>
+
+    <div id="tfa-err" style="color:var(--nr);font-size:.75rem;letter-spacing:.5px;margin-top:8px;min-height:20px;text-align:center;font-family:var(--fm)"></div>
+
+    <div class="div"></div>
+    <button class="btn primary" onclick="submitTfa()">
+      <span class="btn-icon">✅</span>
+      <span class="btn-lbl">Verify Code</span>
+    </button>
+
+    <div class="tip mt16">🔑 This is the 6-digit code <strong>you set</strong> during password setup.</div>
+
+    <div style="margin-top:10px;text-align:center">
+      <button class="btn btn-sm danger" style="width:auto;margin:auto" onclick="goPassword(true)">◀ Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     SCREEN 5 — SECURE CHAT
+═══════════════════════════════ -->
+<div id="screen-chat" class="screen hidden">
+  <div class="chat-wrap" id="chatWrap">
+    <div class="chat-hdr">
+      <div class="chat-av" id="chatAv">🔐</div>
+      <div class="chat-hdr-info">
+        <div class="chat-name" id="chatName">SecureNet Terminal</div>
+        <div class="chat-status" id="chatSub">
+          <span class="green">●</span> End-to-End Encrypted · AES-256 (simulated)
+        </div>
+      </div>
+      <div class="enc-badge" id="encBadge">🔒 E2E</div>
+      <button class="btn btn-sm danger" style="padding:6px 12px;font-size:.65rem" onclick="goHome()">EXIT</button>
+    </div>
+    <div class="chat-msgs" id="chatMsgs">
+      <div class="sys-msg">🔐 Session established</div>
+    </div>
+    <div class="chat-inp-area">
+      <input type="text" class="chat-inp" id="chatInp" placeholder="Type a message…"
+        maxlength="200" onkeydown="if(event.key==='Enter')sendMsg()">
+      <button class="chat-send" onclick="sendMsg()">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     SCREEN 6 — ABOUT
+═══════════════════════════════ -->
+<div id="screen-about" class="screen hidden">
+  <div class="card anim-up" style="max-width:620px;overflow-y:auto;max-height:90vh">
+    <div class="row apart mb6">
+      <div>
+        <div class="stitle">ℹ️ About CyberShield</div>
+        <div class="dim">Educational Security Simulator</div>
+      </div>
+      <button class="btn btn-sm danger" onclick="showScreen('menu')">✕ Close</button>
+    </div>
+    <div class="div"></div>
+    <p style="font-size:.82rem;line-height:1.8;color:var(--td);margin-bottom:16px">
+      CyberShield is an <strong style="color:var(--tp)">interactive educational platform</strong> demonstrating key cybersecurity concepts through visual simulations. Every interaction is purely frontend — no real attacks occur.
+    </p>
+    <div class="about-grid">
+      <div class="about-item"><div class="about-icon">🔑</div><div class="about-ttl">Password Security</div><div class="about-desc">Learn how password complexity directly impacts vulnerability to attacks.</div></div>
+      <div class="about-item"><div class="about-icon">💥</div><div class="about-ttl">Brute Force Attacks</div><div class="about-desc">Visualize how automated tools systematically guess weak passwords.</div></div>
+      <div class="about-item"><div class="about-icon">🛡️</div><div class="about-ttl">Two-Factor Auth</div><div class="about-desc">See why 2FA provides critical protection even after password compromise.</div></div>
+      <div class="about-item"><div class="about-icon">💬</div><div class="about-ttl">Encrypted Chat</div><div class="about-desc">Understand end-to-end encryption in a secure messaging context.</div></div>
+    </div>
+    <div class="div"></div>
+    <div style="text-align:center;background:rgba(0,255,136,.04);border:1px solid rgba(0,255,136,.12);border-radius:8px;padding:16px">
+      <div style="font-size:1.4rem;margin-bottom:7px">⚠️</div>
+      <div class="dim" style="line-height:1.8">
+        This tool is for <strong class="yellow">educational purposes only</strong>.<br>
+        No real hacking, network access, or system-level operations.<br>
+        All simulations run entirely in your browser.
+      </div>
+    </div>
+    <div class="mt16 dim" style="text-align:center;font-size:.62rem;letter-spacing:1.5px">
+      CYBERSHIELD v3.0 · BUILT FOR EDUCATION · STAY SECURE
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ── STATE ──────────────────────────────────────────────
+let userTfaCode    = '';   // code user defined
+let tfaEnabled     = false;
+let pwWasWeak      = false;
+let bruteIv        = null;
+let bruteTo        = null;
+let botTyping      = false;
+
+const BRUTE_WORDS = [
+  'aaaaaa','123456','qwerty','password','abc123','111111',
+  'letmein','monkey','dragon','master','iloveyou','sunshine',
+  'princess','welcome','shadow','superman','michael','football',
+  '654321','!@#$%^','passw0rd','hello123','changeme','admin',
+  'test123','simple','qazwsx','zxcvbn','000000','trustno1',
+];
+
+const BOT_SECURE = [
+  "Transmission encrypted. All clear. ✅",
+  "Roger that. Signal confirmed. 🔒",
+  "Acknowledged. Running threat assessment…",
+  "Connection stable. No anomalies detected.",
+  "Message received. Encrypting response… 🔐",
+  "Affirmative. Secure tunnel active.",
+  "Copy that. Zero packet loss.",
+  "Understood. Firewall holding steady. 🛡️",
+];
+
+const BOT_OPEN = [
+  "Message received. No encryption active ⚠️",
+  "Got it! (Note: this channel is unencrypted)",
+  "Heard you. Anyone on the network could read this…",
+  "Reply sent — but your data is exposed here.",
+  "Received! Consider enabling 2FA next time. 🛡️",
+  "Message arrived. No security layer present.",
+  "Sure thing! Though this isn't exactly private… 👀",
+];
+
+// ── SCREEN MANAGEMENT ──────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  const el = document.getElementById('screen-' + id);
+  if (el) el.classList.remove('hidden');
+}
+
+function goHome() {
+  stopBrute();
+  resetPw();
+  resetTfaEntry();
+  showScreen('menu');
+}
+
+function goPassword(noReset) {
+  if (!noReset) resetPw();
+  showScreen('password');
+}
+
+// ── 2FA TOGGLE ─────────────────────────────────────────
+function toggleTfa() {
+  const sw = document.getElementById('tfaSwitch');
+  const panel = document.getElementById('setupPanel');
+  const row   = document.getElementById('tfaToggleRow');
+
+  tfaEnabled = sw.checked;
+  panel.style.display = tfaEnabled ? 'block' : 'none';
+  row.classList.toggle('active', tfaEnabled);
+
+  if (!tfaEnabled) {
+    userTfaCode = '';
+    document.getElementById('setupCode').value = '';
+    updateSetupPreview('');
+  }
+}
+
+function updateSetupPreview(val) {
+  const clean = val.replace(/\D/,'').replace(/\D/g,'').substring(0,6);
+  const inp = document.getElementById('setupCode');
+  if (inp.value !== clean) inp.value = clean;
+  userTfaCode = clean;
+  for (let i = 0; i < 6; i++) {
+    const d = document.getElementById('cp' + i);
+    if (!d) continue;
+    if (i < clean.length) {
+      d.textContent = clean[i];
+      d.classList.add('set');
+    } else {
+      d.textContent = '_';
+      d.classList.remove('set');
+    }
+  }
+}
+
+// ── PASSWORD ANALYSIS ──────────────────────────────────
+function analyzePassword(val) {
+  const cl = document.getElementById('chklist');
+  if (!val) { resetStrUI(); cl.style.display='none'; return; }
+  cl.style.display = 'block';
+  const hasU = /[A-Z]/.test(val);
+  const hasN = /[0-9]/.test(val);
+  const hasS = /[^a-zA-Z0-9]/.test(val);
+  const isL  = val.length >= 8;
+  setChk('chk-len', isL);
+  setChk('chk-up',  hasU);
+  setChk('chk-num', hasN);
+  setChk('chk-sym', hasS);
+  let score = 0;
+  if (val.length>=6) score++;
+  if (val.length>=10) score++;
+  if (hasU) score++;
+  if (hasN) score++;
+  if (hasS) score++;
+  if (val.length>=12) score = Math.min(score+1,5);
+  score = Math.max(1, score);
+  updateBars(score);
+  updateLbl(score);
+}
+
+function setChk(id, pass) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.toggle('pass', pass);
+  el.textContent = (pass ? '✓' : '○') + el.textContent.slice(1);
+}
+
+function resetStrUI() {
+  for (let i=1;i<=5;i++) document.getElementById('sb'+i).className='s-bar';
+  const lbl=document.getElementById('s-lbl');
+  lbl.textContent='Awaiting input…'; lbl.style.color='var(--td)';
+  document.getElementById('s-icon').textContent='';
+}
+
+function updateBars(score) {
+  const cls = score<=2?'weak':score<=3?'med':'str';
+  for (let i=1;i<=5;i++) {
+    document.getElementById('sb'+i).className='s-bar'+(i<=score?' '+cls:'');
+  }
+}
+
+function updateLbl(score) {
+  const lbl=document.getElementById('s-lbl'), icon=document.getElementById('s-icon');
+  if (score<=2) { lbl.textContent='⚠ Weak — Vulnerable to attack'; lbl.style.color='var(--nr)'; icon.textContent='🔴'; }
+  else if (score<=3) { lbl.textContent='⚡ Medium — Moderate protection'; lbl.style.color='var(--ny)'; icon.textContent='🟡'; }
+  else { lbl.textContent='✅ Strong — Well protected'; lbl.style.color='var(--ng)'; icon.textContent='🟢'; }
+}
+
+function getStrength(val) {
+  if (!val) return 'empty';
+  let s=0;
+  if (val.length>=6) s++;
+  if (val.length>=10) s++;
+  if (/[A-Z]/.test(val)) s++;
+  if (/[0-9]/.test(val)) s++;
+  if (/[^a-zA-Z0-9]/.test(val)) s++;
+  if (val.length>=12) s++;
+  return s<=2?'weak':s<=3?'medium':'strong';
+}
+
+function resetPw() {
+  const el=document.getElementById('pwInp');
+  if (el) el.value='';
+  resetStrUI();
+  document.getElementById('chklist').style.display='none';
+  ['chk-len','chk-up','chk-num','chk-sym'].forEach(id=>{
+    const e=document.getElementById(id);
+    if (e){ e.classList.remove('pass'); e.textContent='○'+e.textContent.slice(1); }
+  });
+  // Reset 2FA toggle
+  const sw=document.getElementById('tfaSwitch');
+  if (sw && sw.checked) { sw.checked=false; toggleTfa(); }
+  pwWasWeak=false;
+}
+
+// ── SUBMIT PASSWORD ─────────────────────────────────────
+function submitPw() {
+  const val = document.getElementById('pwInp').value.trim();
+  if (!val) { toast('Please enter a password first.','err'); document.getElementById('pwInp').focus(); return; }
+
+  // Validate 2FA setup if enabled
+  if (tfaEnabled) {
+    if (userTfaCode.length < 6) {
+      toast('⚠ Set a 6-digit 2FA code first!','err');
+      document.getElementById('setupCode').focus();
+      return;
+    }
+  }
+
+  const strength = getStrength(val);
+
+  if (strength === 'weak') {
+    pwWasWeak = true;
+    toast('⚠ Weak password detected! Simulating brute-force attack…','err');
+    startBrute(val);
+  } else {
+    pwWasWeak = false;
+    const msg = strength==='medium'
+      ? '⚡ Medium password — proceeding…'
+      : '✅ Strong password — proceeding…';
+    toast(msg, strength==='medium'?'info':'ok');
+    setTimeout(() => tfaEnabled ? showTfa(false) : openChat(), 700);
+  }
+}
+
+// ── BRUTE FORCE ─────────────────────────────────────────
+function startBrute(target) {
+  showScreen('brute');
+  let progress=0, attempts=0, startTime=Date.now();
+  let logLines=['[SYS] Initializing brute force module…'];
+  const logEl=document.getElementById('bruteLog');
+  const fillEl=document.getElementById('bruteFill');
+  const pctEl=document.getElementById('brutePct');
+  const attEl=document.getElementById('statAtt');
+  const spdEl=document.getElementById('statSpd');
+  const timeEl=document.getElementById('statTime');
+  const attDisp=document.getElementById('bruteAtt');
+  const resultEl=document.getElementById('brute-result');
+  const resultSub=document.getElementById('bruteResultSub');
+
+  resultEl.style.display='none';
+  logEl.innerHTML='[SYS] Initializing brute force module…<br>';
+
+  function addLog(msg){
+    logLines.push(msg);
+    if(logLines.length>6) logLines.shift();
+    logEl.innerHTML=logLines.join('<br>');
+  }
+
+  const duration=5000, step=duration/100;
+  addLog('[SYS] Dictionary loaded: 847,293 entries');
+  addLog('[ATK] Starting attack on target hash…');
+
+  bruteIv = setInterval(()=>{
+    progress++;
+    attempts += Math.floor(Math.random()*1200+600);
+
+    if (progress<90) {
+      attDisp.textContent = BRUTE_WORDS[Math.floor(Math.random()*BRUTE_WORDS.length)];
+    } else if (progress<99) {
+      const r = target.substring(0, Math.floor(target.length*(progress-90)/9));
+      attDisp.textContent = r+'*'.repeat(target.length-r.length);
+    } else {
+      attDisp.textContent = target;
+    }
+
+    fillEl.style.width = progress+'%';
+    pctEl.textContent  = progress+'%';
+    attEl.textContent  = attempts.toLocaleString();
+    const elapsed=(Date.now()-startTime)/1000;
+    timeEl.textContent = elapsed.toFixed(1)+'s';
+    spdEl.textContent  = Math.floor(attempts/Math.max(elapsed,.1)).toLocaleString()+'/s';
+
+    if (progress%15===0) {
+      const msgs=['[ATK] Trying dictionary batch…','[ATK] Pattern matching: L33t substitutions…',
+        '[ATK] Hybrid attack: word + numbers…','[ATK] Mask attack: ?l?l?l?l?d?d',
+        '[INFO] Speed: '+Math.floor(attempts/Math.max(elapsed,.1)).toLocaleString()+' h/s'];
+      addLog(msgs[Math.floor(Math.random()*msgs.length)]);
+    }
+
+    if (progress>=100) {
+      clearInterval(bruteIv); bruteIv=null;
+      attDisp.textContent = target;
+      addLog('[SYS] *** PASSWORD CRACKED ***');
+
+      if (tfaEnabled) {
+        addLog('[WARN] 2FA layer detected — proceeding to next stage…');
+        resultSub.textContent = 'Password defeated · 2FA is still blocking access';
+        toast('❌ Password cracked in simulation! 2FA is your last line of defense.','err');
+      } else {
+        addLog('[SYS] No 2FA detected — full access granted (simulation)');
+        resultSub.textContent = 'No 2FA enabled — direct access exposed!';
+        toast('❌ Password cracked & no 2FA! Chat exposed (simulation).','err');
+      }
+
+      resultEl.style.display='block';
+
+      bruteTo = setTimeout(()=>{
+        if (tfaEnabled) showTfa(true);
+        else openChat();
+      }, 2500);
+    }
+  }, step);
+}
+
+function stopBrute() {
+  if (bruteIv) { clearInterval(bruteIv); bruteIv=null; }
+  if (bruteTo)  { clearTimeout(bruteTo);  bruteTo=null; }
+}
+
+// ── 2FA ENTRY ───────────────────────────────────────────
+function showTfa(cracked) {
+  const ctx=document.getElementById('tfa-ctx');
+  if (cracked) {
+    ctx.style.cssText='background:rgba(255,45,85,.08);border:1px solid rgba(255,45,85,.3);color:var(--nr)';
+    ctx.innerHTML='❌ Password was cracked · 2FA is your only protection now';
+  } else {
+    ctx.style.cssText='background:rgba(0,255,136,.06);border:1px solid rgba(0,255,136,.2);color:var(--ng)';
+    ctx.innerHTML='✅ Password accepted · Verify your 2FA code to continue';
+  }
+  document.getElementById('tfa-err').textContent='';
+  resetTfaEntry();
+  showScreen('2fa');
+}
+
+function resetTfaEntry() {
+  const inp=document.getElementById('tfaInp');
+  if (inp) inp.value='';
+  for (let i=0;i<6;i++) {
+    const d=document.getElementById('td'+i);
+    if (d){ d.textContent='_'; d.classList.remove('filled'); }
+  }
+  const err=document.getElementById('tfa-err');
+  if (err) err.textContent='';
+}
+
+function updateTfaDigits(val) {
+  const clean=val.replace(/\D/g,'').substring(0,6);
+  const inp=document.getElementById('tfaInp');
+  if (inp && inp.value!==clean) inp.value=clean;
+  for (let i=0;i<6;i++) {
+    const d=document.getElementById('td'+i);
+    if (!d) continue;
+    if (i<clean.length) { d.textContent=clean[i]; d.classList.add('filled'); }
+    else { d.textContent='_'; d.classList.remove('filled'); }
+  }
+}
+
+function submitTfa() {
+  const val=document.getElementById('tfaInp').value.replace(/\D/g,'');
+  const err=document.getElementById('tfa-err');
+  const box=document.getElementById('tfaDigits');
+
+  if (val.length<6) { err.textContent='⚠ Please enter all 6 digits.'; return; }
+
+  if (val===userTfaCode) {
+    err.textContent='';
+    toast('✅ 2FA Verified! Unlocking secure chat…','ok');
+    setTimeout(()=>openChat(),700);
+  } else {
+    err.textContent='❌ Incorrect code. Access denied. Try again.';
+    box.classList.add('shake');
+    toast('❌ Wrong 2FA code! Access denied.','err');
+    setTimeout(()=>box.classList.remove('shake'),500);
+    resetTfaEntry();
+    document.getElementById('tfaInp').focus();
+    document.getElementById('screen-2fa').style.background='rgba(255,45,85,.05)';
+    setTimeout(()=>document.getElementById('screen-2fa').style.background='',400);
+  }
+}
+
+// ── CHAT ────────────────────────────────────────────────
+const INIT_SECURE = [
+  {type:'in', text:'👋 Welcome to SecureNet Terminal.', delay:400},
+  {type:'in', text:'🔒 End-to-end encryption active (AES-256 simulated).', delay:1100},
+  {type:'in', text:'✅ Identity verified via Password + 2FA authentication.', delay:1900},
+  {type:'in', text:'This channel is fully secured. Begin transmitting. 📡', delay:2700},
+];
+
+const INIT_OPEN = [
+  {type:'in', text:'⚠️ Connection established — NO 2FA detected.', delay:400},
+  {type:'in', text:'🔓 This session has no second-factor authentication.', delay:1100},
+  {type:'in', text:'Anyone with your password could be here right now.', delay:1900},
+  {type:'in', text:'Enable 2FA next time to secure your access. 👇', delay:2700},
+];
+
+function openChat() {
+  const secured = tfaEnabled;
+  const wrap = document.getElementById('chatWrap');
+  const name = document.getElementById('chatName');
+  const sub  = document.getElementById('chatSub');
+  const av   = document.getElementById('chatAv');
+  const enc  = document.getElementById('encBadge');
+
+  if (secured) {
+    wrap.classList.remove('insecure');
+    name.textContent = 'SecureNet Terminal';
+    sub.innerHTML = '<span style="color:var(--ng)">●</span> End-to-End Encrypted · AES-256 (simulated)';
+    av.textContent = '🔐';
+    enc.textContent = '🔒 E2E';
+  } else {
+    wrap.classList.add('insecure');
+    name.style.color = 'var(--ny)';
+    name.textContent = 'OpenNet Terminal (Unencrypted)';
+    sub.innerHTML = '<span style="color:var(--ny)">●</span> No Encryption · No 2FA · Exposed Channel';
+    av.textContent = '⚠️';
+    enc.textContent = '⚠️ NO E2E';
+    enc.style.color='var(--ny)';
+  }
+
+  showScreen('chat');
+  const msgs=document.getElementById('chatMsgs');
+  msgs.innerHTML='<div class="sys-msg">'+(secured?'🔐 Secure session established':'⚠️ Unsecured session — no 2FA')+'</div>';
+
+  const initMsgs = secured ? INIT_SECURE : INIT_OPEN;
+  initMsgs.forEach(m=>setTimeout(()=>addMsg(m.type,m.text,secured),m.delay));
+}
+
+function addMsg(type, text, secured) {
+  const area=document.getElementById('chatMsgs');
+  const time=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  const isIn=type==='in';
+  const div=document.createElement('div');
+  div.className='msg '+(isIn?'in':'out');
+  const encLabel = (secured===undefined ? tfaEnabled : secured)
+    ? '<span class="msg-enc">🔒 encrypted</span>'
+    : '<span style="color:var(--ny)">⚠️ unencrypted</span>';
+  div.innerHTML=`
+    <div class="msg-av">${isIn?'🤖':'👤'}</div>
+    <div>
+      <div class="bbl">${escHtml(text)}</div>
+      <div class="msg-meta"><span>${time}</span>${encLabel}</div>
+    </div>`;
+  area.appendChild(div);
+  area.scrollTop=area.scrollHeight;
+}
+
+function sendMsg() {
+  const inp=document.getElementById('chatInp');
+  const val=inp.value.trim();
+  if (!val) return;
+  addMsg('out', val, tfaEnabled);
+  inp.value=''; inp.focus();
+
+  if (!botTyping) {
+    botTyping=true;
+    const td=document.createElement('div');
+    td.className='msg in'; td.id='typing';
+    td.innerHTML=`<div class="msg-av">🤖</div><div><div class="bbl" style="color:var(--td);font-style:italic">typing…</div></div>`;
+    document.getElementById('chatMsgs').appendChild(td);
+    document.getElementById('chatMsgs').scrollTop=9999;
+
+    const pool = tfaEnabled ? BOT_SECURE : BOT_OPEN;
+    const reply = pool[Math.floor(Math.random()*pool.length)];
+    setTimeout(()=>{
+      const t=document.getElementById('typing');
+      if(t) t.remove();
+      addMsg('in',reply,tfaEnabled);
+      botTyping=false;
+    }, 800+Math.random()*800);
+  }
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── TOAST ───────────────────────────────────────────────
+function toast(msg, type='info') {
+  const c=document.getElementById('toast');
+  const el=document.createElement('div');
+  el.className='toast '+type;
+  el.textContent=msg;
+  c.appendChild(el);
+  setTimeout(()=>{
+    el.style.cssText='opacity:0;transform:translateX(20px);transition:all .4s ease';
+    setTimeout(()=>el.remove(),400);
+  }, 3500);
+}
+
+// ── BOOT ────────────────────────────────────────────────
+setTimeout(()=>toast('⚡ CyberShield v3.0 loaded. Stay secure.','ok'), 600);
+</script>
+</body>
+</html>
